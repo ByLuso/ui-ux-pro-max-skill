@@ -54,6 +54,7 @@ canvas { display: block; width: 100%; }
 .bar { height: 4px; background: var(--line); margin-top: 4px; grid-column: 1 / -1; position: relative; }
 .bar i { position: absolute; top: -3px; width: 2px; height: 10px; }
 .events { max-height: 250px; overflow-y: auto; }
+.lnk { display: inline-flex; align-items: center; padding: 6px 10px; border: 1px solid var(--gold); color: var(--gold); text-decoration: none; font: 600 11px var(--f-display); letter-spacing: .1em; text-transform: uppercase; border-radius: 2px; }
 .tgrid { display: grid; grid-template-columns: 1fr 1fr 0.8fr 1.4fr; gap: 16px; margin-top: 10px; align-items: start; }
 @media (max-width: 800px) { .tgrid { grid-template-columns: 1fr; } }
 .gauge { position: relative; height: 8px; background: var(--line); margin: 6px 0 4px; }
@@ -166,6 +167,7 @@ canvas { display: block; width: 100%; }
     </div>
     <div style="display:flex;gap:6px;flex-wrap:wrap">
       <button id="bPause" type="button">Pausar señales</button>
+      <a class="lnk" href="https://claude.ai/artifact/7MbDtY3mvGic2MMovUC1dQ" target="_blank" rel="noopener">Analizar una captura ↗</a>
       <form id="addForm" style="display:flex;gap:6px"><input id="q" placeholder="Añadir: BTC, PEPE, token BNB…" autocomplete="off" aria-label="Añadir moneda a mi lista"><button type="submit">Añadir</button></form>
     </div>
   </header>

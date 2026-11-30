@@ -1,0 +1,307 @@
+<title>Lector de Gráficos</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Terminal de mesa de trading, como el panel Orbital del bot: fondo tinta, oro Binance como único acento, semántica verde/rojo/ámbar aparte */
+:root {
+  --bg: #070b12; --panel: #0c131f; --panel-2: #101a2b; --line: #1b2a40; --line-2: #263a57;
+  --fg: #d3dbea; --dim: #7383a1; --faint: #42506b; --white: #f1f5fd;
+  --gold: #f0b90b; --green: #2ebd85; --red: #f6465d; --amber: #ff9f43; --blue: #5b93ff;
+  --f-display: "Chakra Petch", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 15px/1.55 var(--f-body); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 18px 40px; }
+.wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 14px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+h1 { margin: 0; font: 700 22px var(--f-display); letter-spacing: .12em; text-transform: uppercase; color: var(--white); }
+h1 b { color: var(--gold); font-weight: 700; }
+.tag { font: 11px var(--f-mono); color: var(--dim); letter-spacing: .06em; }
+.grid { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 14px; align-items: start; }
+@media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 3px; padding: 14px; min-width: 0; }
+.ph { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.ph .t { font: 700 12px var(--f-display); letter-spacing: .14em; text-transform: uppercase; color: var(--white); }
+.ph .t::before { content: "◆ "; color: var(--gold); }
+.ph .rt { margin-left: auto; }
+label { display: block; font: 11px var(--f-mono); color: var(--dim); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
+input[type=text], select, textarea { width: 100%; background: var(--panel-2); color: var(--fg); border: 1px solid var(--line-2); border-radius: 2px; padding: 8px 10px; font: 14px var(--f-body); }
+textarea { min-height: 70px; resize: vertical; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, .drop:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fields { display: grid; gap: 10px; }
+.drop { border: 1px dashed var(--line-2); border-radius: 3px; background: var(--panel-2); min-height: 170px; display: grid; place-items: center; text-align: center; cursor: pointer; position: relative; overflow: hidden; padding: 10px; }
+.drop.over { border-color: var(--gold); }
+.drop img { max-height: 300px; width: auto; max-width: 100%; display: block; border-radius: 2px; }
+.drop .hint { font-size: 13px; color: var(--dim); }
+.drop .hint b { color: var(--white); display: block; font: 600 15px var(--f-display); letter-spacing: .06em; margin-bottom: 4px; }
+button { font: 600 13px var(--f-display); letter-spacing: .1em; text-transform: uppercase; border-radius: 2px; border: 1px solid var(--line-2); background: var(--panel-2); color: var(--fg); padding: 9px 14px; cursor: pointer; }
+button.go { background: var(--gold); color: #141005; border-color: var(--gold); width: 100%; padding: 12px; font-size: 14px; }
+button:disabled { opacity: .5; cursor: default; }
+.chip { display: inline-block; font: 600 11px var(--f-mono); letter-spacing: .06em; text-transform: uppercase; padding: 2px 7px; border: 1px solid currentColor; border-radius: 2px; }
+.note { font-size: 12px; color: var(--dim); }
+.status { font: 13px var(--f-mono); color: var(--amber); min-height: 1.4em; }
+/* resultado */
+.verdict { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; }
+.vbadge { font: 700 26px var(--f-display); letter-spacing: .06em; text-transform: uppercase; padding: 10px 16px; border: 2px solid currentColor; border-radius: 3px; text-align: center; }
+@media (max-width: 520px) { .verdict { grid-template-columns: minmax(0, 1fr); } }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 12px; font: 12px var(--f-mono); color: var(--dim); margin-bottom: 4px; }
+.meta b { color: var(--white); font-weight: 600; }
+.lead { color: var(--white); font-size: 16px; margin: 0; max-width: 68ch; }
+.bias { margin-top: 10px; }
+.bias .bar { position: relative; height: 8px; background: linear-gradient(90deg, var(--red), var(--faint) 50%, var(--green)); border-radius: 4px; opacity: .85; }
+.bias .pin { position: absolute; top: -4px; width: 4px; height: 16px; background: var(--white); border-radius: 2px; transform: translateX(-2px); }
+.bias .ends { display: flex; justify-content: space-between; font: 11px var(--f-mono); color: var(--dim); margin-top: 3px; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+@media (max-width: 860px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+.ladder { display: grid; gap: 4px; }
+.lv { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 6px 8px; border-left: 3px solid var(--c); background: color-mix(in srgb, var(--c) 7%, transparent); }
+.lv .p { font: 600 14px var(--f-mono); color: var(--white); font-variant-numeric: tabular-nums; }
+.lv .k { font: 11px var(--f-mono); color: var(--c); text-transform: uppercase; letter-spacing: .05em; }
+.lv .n { font-size: 13px; color: var(--fg); }
+.lv.now { --c: var(--gold); }
+.sc { display: grid; gap: 10px; }
+.sc .h { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--white); font-weight: 600; }
+.sc .h span:last-child { font: 600 14px var(--f-mono); color: var(--c); }
+.sc .track { height: 6px; background: var(--line); border-radius: 3px; margin: 4px 0; }
+.sc .track i { display: block; height: 100%; border-radius: 3px; background: var(--c); }
+.sc .d { font-size: 13px; color: var(--dim); }
+.plan { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-top: 10px; }
+@media (max-width: 700px) { .plan { grid-template-columns: minmax(0, 1fr); } }
+.plan div { background: var(--panel-2); border: 1px solid var(--line); padding: 8px 10px; border-radius: 2px; }
+.plan small { display: block; font: 11px var(--f-mono); color: var(--dim); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 2px; }
+ul.risks { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; }
+.opinion { border-left: 3px solid var(--blue); padding: 8px 12px; background: color-mix(in srgb, var(--blue) 7%, transparent); font-size: 14px; color: var(--fg); }
+.phases { margin: 0; padding-left: 18px; font-size: 14px; display: grid; gap: 3px; }
+.ask { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.answer { white-space: pre-wrap; font-size: 14px; margin-top: 10px; color: var(--fg); }
+.hist { display: grid; gap: 6px; }
+.hist button { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; gap: 10px; align-items: center; text-align: left; text-transform: none; letter-spacing: 0; font: 13px var(--f-body); padding: 6px; }
+.hist img { width: 54px; height: 38px; object-fit: cover; border-radius: 2px; background: var(--panel); }
+.hist .when { font: 11px var(--f-mono); color: var(--dim); }
+.ex { color: var(--amber); }
+.disc { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line); padding-top: 10px; }
+@media (prefers-reduced-motion: no-preference) { .pulse { animation: p 1.4s ease-in-out infinite; } @keyframes p { 50% { opacity: .45; } } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Lector de <b>gráficos</b></h1>
+    <span class="tag">captura → lectura → niveles → escenarios → qué hacer</span>
+  </header>
+
+  <div class="grid">
+    <section class="panel" aria-labelledby="inTitle">
+      <div class="ph"><span class="t" id="inTitle">Tu captura</span></div>
+      <div class="fields">
+        <div class="drop" id="drop" tabindex="0" role="button" aria-label="Elegir o soltar una captura del gráfico">
+          <div class="hint" id="dropHint"><b>Sube o pega la captura</b>Toca para elegirla, arrástrala aquí o pégala con Ctrl+V.<br>PNG, JPG o WebP.</div>
+          <img id="preview" alt="Captura del gráfico elegida" hidden>
+        </div>
+        <input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+        <div class="row2">
+          <div><label for="coin">Moneda</label><input type="text" id="coin" placeholder="ETH, BTC, SOL…" autocomplete="off"></div>
+          <div><label for="tf">Temporalidad del gráfico</label>
+            <select id="tf"><option value="">La que se vea</option><option>1 día</option><option>1 semana</option><option>1 mes</option><option>1 año</option><option>Velas de 15 min</option><option>Velas de 1 h</option><option>Velas de 4 h</option><option>Velas diarias</option></select></div>
+        </div>
+        <div><label for="horizon">¿Para cuánto tiempo invertirías?</label>
+          <select id="horizon"><option>Días (operar a corto)</option><option selected>Semanas</option><option>Meses</option><option>Años (mantener)</option></select></div>
+        <div><label for="view">Tu opinión (opcional)</label><textarea id="view" placeholder="Ej.: creo que está muy sobrevendido y se viene buena época para invertir"></textarea></div>
+        <button class="go" id="go" type="button" disabled>Analizar gráfico</button>
+        <div class="status" id="status" role="status" aria-live="polite"></div>
+        <div class="note" id="avail"></div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="outTitle">
+      <div class="ph"><span class="t" id="outTitle">Análisis</span><span class="rt" id="outTag"></span></div>
+      <div id="out"></div>
+    </section>
+  </div>
+
+  <section class="panel" id="askP" hidden aria-labelledby="askTitle">
+    <div class="ph"><span class="t" id="askTitle">Pregunta sobre este gráfico</span></div>
+    <form class="ask" id="askForm"><input type="text" id="q" placeholder="Ej.: ¿y si cae de 1.400 €? ¿Cuánto debería meter?" autocomplete="off" aria-label="Tu pregunta"><button type="submit" id="askBtn">Preguntar</button></form>
+    <div class="answer" id="answer"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="hTitle">
+    <div class="ph"><span class="t" id="hTitle">Tus últimos análisis</span><span class="rt note">solo en este navegador</span></div>
+    <div class="hist" id="hist"></div>
+  </section>
+
+  <p class="disc">Esto es un análisis técnico orientativo hecho por Claude a partir de una imagen, no asesoramiento financiero. Nadie conoce el precio futuro: cada escenario es una probabilidad, no una promesa. Invierte solo lo que puedas perder.</p>
+</div>
+
+<script>
+(() => {
+const $ = (id) => document.getElementById(id);
+const RULES = `Contexto del sistema de trading del usuario, probado con 480 días de velas de 1 h de 80 monedas de Binance (BTC −25% en ese periodo), con comisiones:
+- Comprar caídas solo porque el RSI está sobrevendido (<30) PERDIÓ de media (−0,3% por operación). Lo sobrevendido puede seguir cayendo.
+- Lo único que funcionó: comprar solo mientras BTC está por encima de su media de 30 días (EMA 720 h) y elegir las monedas más fuertes de la semana; con BTC por debajo, quedarse en liquidez. Así la cartera agresiva hizo +43% mientras BTC hacía −25%.
+- Para quien piensa en años, comprar poco a poco (cantidad fija cada semana o mes) reparte el riesgo de no acertar el fondo.`;
+const ACTIONS = { "Esperar": "var(--amber)", "Comprar poco a poco": "var(--green)", "Comprar": "var(--green)", "Mantener": "var(--blue)", "Vender parte": "var(--red)", "Vender todo": "var(--red)" };
+const SCOL = ["var(--green)", "var(--amber)", "var(--red)", "var(--blue)"];
+const EXAMPLE = {
+  ejemplo: true, activo: "ETH / EUR", temporalidad: "1 mes", precio: "1.516 €", legible: true, sesgo: -40, confianza: "media",
+  resumen: "Tendencia bajista que se ha frenado: tras caer de unos 2.000 € a 1.404 €, lleva diez días encerrado entre 1.470 € y 1.600 € con rebotes cada vez más débiles.",
+  tendencia: "bajista",
+  fases: ["Lateral en torno a 2.000 € con una subida falsa a 2.177 € que se rechazó al día siguiente", "Caída en escalera de 2.000 € a 1.478 €, con máximos y mínimos cada vez más bajos", "Consolidación entre 1.470 € y 1.600 €, con volumen bajando"],
+  niveles: [{ tipo: "resistencia", precio: "1.850 €", nota: "Donde empezó la caída fuerte" }, { tipo: "resistencia", precio: "1.680 €", nota: "Máximo del rebote del día 23" }, { tipo: "resistencia", precio: "1.600 €", nota: "Techo del rango; sin cerrar por encima desde el 19 nov" }, { tipo: "actual", precio: "1.516 €", nota: "Precio ahora" }, { tipo: "soporte", precio: "1.470 €", nota: "Suelo del rango de estos días" }, { tipo: "soporte", precio: "1.400 €", nota: "Mínimo del mes; perderlo abre más caída" }],
+  escenarios: [{ nombre: "Sigue de lado", prob: 40, condicion: "Se mantiene entre 1.470 € y 1.600 €", objetivo: "Sin dirección clara unos días más" }, { nombre: "Rebote", prob: 30, condicion: "Cierra varios días por encima de 1.600 €", objetivo: "1.680 € y luego 1.850 €" }, { nombre: "Nueva caída", prob: 30, condicion: "Pierde 1.470 € y después 1.400 €", objetivo: "Por debajo de 1.400 €" }],
+  accion: { veredicto: "Esperar", porque: "La caída se ha frenado, pero sigue siendo un gráfico bajista y BTC está por debajo de su media de 30 días.", entrada: "Tras varios cierres diarios por encima de 1.600 €", invalidacion: "Un cierre por debajo de 1.400 €", tamano: "Si entras ya, solo una parte pequeña y con compras periódicas" },
+  sobre_tu_opinion: "Que esté sobrevendido es cierto (RSI diario cerca de 30), pero en tus propias pruebas comprar solo por eso perdió dinero. Una buena época suele confirmarse cuando el precio recupera sus medias, no antes.",
+  riesgos: ["Una caída de BTC arrastraría a ETH", "Los rebotes dentro de tendencias bajistas suelen fallar", "La captura no muestra el volumen con detalle"]
+};
+
+let sample = null, imgFile = null, imgURL = null, current = null, history = [];
+try { history = JSON.parse(localStorage.getItem("lg-history") || "[]"); } catch {}
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const num = (s) => { const m = String(s).replace(/\s/g, "").match(/[\d.,]+/); if (!m) return NaN; let t = m[0]; if (/,\d{1,2}$/.test(t)) t = t.replace(/\./g, "").replace(",", "."); else t = t.replace(/,/g, ""); if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, ""); return parseFloat(t); };
+
+// ---------- imagen ----------
+function setImage(f) {
+  if (!f || !/^image\//.test(f.type)) { $("status").textContent = "Ese archivo no es una imagen. Usa PNG, JPG o WebP."; return; }
+  imgFile = f; if (imgURL) URL.revokeObjectURL(imgURL); imgURL = URL.createObjectURL(f);
+  $("preview").src = imgURL; $("preview").hidden = false; $("dropHint").hidden = true;
+  $("status").textContent = ""; $("go").disabled = !sample;
+}
+const drop = $("drop");
+drop.addEventListener("click", () => $("file").click());
+drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("file").click(); } });
+$("file").addEventListener("change", (e) => setImage(e.target.files[0]));
+drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); setImage(e.dataTransfer.files[0]); });
+document.addEventListener("paste", (e) => { const it = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith("image/")); if (it) setImage(it.getAsFile()); });
+
+// ---------- render ----------
+function render(a) {
+  current = a;
+  const col = ACTIONS[a.accion?.veredicto] || "var(--amber)";
+  const levels = (a.niveles || []).slice().sort((x, y) => (num(y.precio) || 0) - (num(x.precio) || 0));
+  const LC = { resistencia: "var(--red)", soporte: "var(--green)", actual: "var(--gold)" };
+  const total = (a.escenarios || []).reduce((s, x) => s + (+x.prob || 0), 0) || 100;
+  const bias = Math.max(-100, Math.min(100, +a.sesgo || 0));
+  $("outTag").innerHTML = a.ejemplo ? `<span class="chip ex">ejemplo · ETH 30 nov</span>` : `<span class="chip" style="color:var(--dim)">confianza ${esc(a.confianza || "—")}</span>`;
+  $("out").innerHTML = `
+    <div class="verdict">
+      <div class="vbadge" style="color:${col}">${esc(a.accion?.veredicto || "—")}</div>
+      <div>
+        <div class="meta"><span>activo <b>${esc(a.activo || "—")}</b></span><span>gráfico <b>${esc(a.temporalidad || "—")}</b></span><span>precio <b>${esc(a.precio || "—")}</b></span><span>tendencia <b>${esc(a.tendencia || "—")}</b></span></div>
+        <p class="lead">${esc(a.resumen || "")}</p>
+      </div>
+    </div>
+    <div class="bias" aria-label="Sesgo de ${bias} entre −100 y +100"><div class="bar"><span class="pin" style="left:${(bias + 100) / 2}%"></span></div><div class="ends"><span>bajista</span><span>sesgo ${bias > 0 ? "+" : ""}${bias}</span><span>alcista</span></div></div>
+    ${a.legible === false ? `<p class="note" style="color:var(--amber)">No se leían bien todos los números de la captura: toma los niveles como aproximados.</p>` : ""}
+    <div class="plan">
+      <div><small>Por qué</small>${esc(a.accion?.porque || "—")}</div>
+      <div><small>Cuándo entrar</small>${esc(a.accion?.entrada || "—")}</div>
+      <div><small>Si pasa esto, te equivocaste</small>${esc(a.accion?.invalidacion || "—")}</div>
+    </div>
+    ${a.accion?.tamano ? `<p class="note" style="margin:8px 0 0">Cuánto: ${esc(a.accion.tamano)}</p>` : ""}
+    <div class="cols" style="margin-top:14px">
+      <div><div class="ph"><span class="t">Niveles clave</span></div><div class="ladder">${levels.map((l) => `<div class="lv${l.tipo === "actual" ? " now" : ""}" style="--c:${LC[l.tipo] || "var(--dim)"}"><span class="p">${esc(l.precio)}</span><span><span class="k">${esc(l.tipo)}</span> <span class="n">${esc(l.nota || "")}</span></span></div>`).join("") || `<p class="note">Sin niveles legibles.</p>`}</div></div>
+      <div><div class="ph"><span class="t">Escenarios</span></div><div class="sc">${(a.escenarios || []).map((s, i) => { const p = Math.round(((+s.prob || 0) / total) * 100); return `<div style="--c:${SCOL[i % 4]}"><div class="h"><span>${esc(s.nombre)}</span><span>${p}%</span></div><div class="track"><i style="width:${p}%"></i></div><div class="d">Si ${esc(s.condicion)} → ${esc(s.objetivo)}</div></div>`; }).join("")}</div></div>
+    </div>
+    ${a.sobre_tu_opinion ? `<div class="ph" style="margin-top:14px"><span class="t">Sobre tu opinión</span></div><div class="opinion">${esc(a.sobre_tu_opinion)}</div>` : ""}
+    <div class="cols" style="margin-top:14px">
+      <div><div class="ph"><span class="t">Cómo leo el gráfico</span></div><ul class="phases">${(a.fases || []).map((f) => `<li>${esc(f)}</li>`).join("")}</ul></div>
+      <div><div class="ph"><span class="t">Riesgos</span></div><ul class="risks">${(a.riesgos || []).map((r) => `<li>${esc(r)}</li>`).join("")}</ul></div>
+    </div>`;
+  $("askP").hidden = !!a.ejemplo || !sample;
+  $("answer").textContent = "";
+}
+
+function renderHistory() {
+  const el = $("hist");
+  if (!history.length) { el.innerHTML = `<p class="note">Aún no has analizado ninguna captura. Aquí aparecerán las últimas ocho para volver a verlas.</p>`; return; }
+  el.innerHTML = history.map((h, i) => `<button type="button" data-i="${i}"><img alt="" src="${h.thumb && h.thumb.startsWith("data:image/") ? h.thumb : ""}"><span><b>${esc(h.a.activo || "Gráfico")}</b> · ${esc(h.a.accion?.veredicto || "")}<br><span class="when">${esc(new Date(h.t).toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }))} · ${esc(h.a.temporalidad || "")}</span></span><span class="chip" style="color:${ACTIONS[h.a.accion?.veredicto] || "var(--amber)"}">${esc(h.a.precio || "")}</span></button>`).join("");
+}
+$("hist").addEventListener("click", (e) => { const b = e.target.closest("button[data-i]"); if (b) { render(history[+b.dataset.i].a); window.scrollTo({ top: 0, behavior: "smooth" }); } });
+
+function thumb(url) {
+  return new Promise((ok) => { const im = new Image(); im.onload = () => { const c = document.createElement("canvas"), w = 160, h = Math.round((im.height / im.width) * w) || 110; c.width = w; c.height = h; c.getContext("2d").drawImage(im, 0, 0, w, h); try { ok(c.toDataURL("image/jpeg", 0.6)); } catch { ok(""); } }; im.onerror = () => ok(""); im.src = url; });
+}
+
+// ---------- análisis ----------
+function prompt() {
+  return `Eres un analista técnico de criptomonedas, prudente y sincero. Te paso una captura de pantalla de un gráfico de precio (de una app o de un exchange).
+
+Lo que dice el usuario:
+- Moneda: ${$("coin").value.trim() || "la que se vea en la captura"}
+- Temporalidad del gráfico: ${$("tf").value || "la que se vea en la captura"}
+- Para cuánto tiempo invertiría: ${$("horizon").value}
+- Su opinión: ${$("view").value.trim() || "(no da opinión)"}
+
+${RULES}
+
+Qué hacer:
+1. Lee el gráfico: precio actual, máximos y mínimos visibles, tendencia, fases, volumen si se ve. Usa la moneda de la captura (€ o $). No inventes números que no se vean; si la escala no se lee bien, pon "legible": false y da niveles aproximados.
+2. Marca soportes y resistencias que se vean en el gráfico, y el precio actual como tipo "actual".
+3. Da de 2 a 4 escenarios con probabilidades que sumen 100, cada uno con la condición que lo confirma y hacia dónde iría.
+4. Recomienda una acción para su plazo, entre exactamente: "Esperar", "Comprar poco a poco", "Comprar", "Mantener", "Vender parte", "Vender todo". Di cuándo entrar, qué precio te daría por equivocado y cuánto meter. Ten en cuenta su sistema probado.
+5. Comenta su opinión con sinceridad: dile si estás de acuerdo o no y por qué, sin darle la razón por darla.
+Español sencillo, frases cortas, sin jerga sin explicar. Nunca prometas resultados.
+
+Responde SOLO con un objeto JSON con esta forma exacta:
+{"activo":"ETH / EUR","temporalidad":"1 mes","precio":"1.516 €","legible":true,"tendencia":"bajista|lateral|alcista","sesgo":-40,"confianza":"baja|media|alta","resumen":"1-2 frases","fases":["..."],"niveles":[{"tipo":"resistencia|soporte|actual","precio":"1.600 €","nota":"..."}],"escenarios":[{"nombre":"...","prob":40,"condicion":"...","objetivo":"..."}],"accion":{"veredicto":"Esperar","porque":"...","entrada":"...","invalidacion":"...","tamano":"..."},"sobre_tu_opinion":"...","riesgos":["..."]}
+"sesgo" va de -100 (muy bajista) a 100 (muy alcista).`;
+}
+
+let ctl = null;
+$("go").addEventListener("click", async () => {
+  if (!sample || !imgFile) return;
+  ctl = new AbortController();
+  $("go").disabled = true; $("status").innerHTML = `<span class="pulse">Leyendo el gráfico… suele tardar entre 20 y 60 segundos.</span>`;
+  try {
+    const a = await sample.json(prompt(), { images: [imgFile], signal: ctl.signal, cache: false });
+    if (!a || typeof a !== "object" || !a.accion) throw { code: "invalid_json" };
+    a.notas = { coin: $("coin").value.trim(), tf: $("tf").value, horizon: $("horizon").value, view: $("view").value.trim() };
+    render(a);
+    $("status").textContent = "";
+    const t = await thumb(imgURL);
+    history.unshift({ t: Date.now(), a, thumb: t }); history = history.slice(0, 8);
+    try { localStorage.setItem("lg-history", JSON.stringify(history)); } catch {}
+    renderHistory();
+  } catch (e) {
+    const msg = { not_granted: "No has permitido que esta página use Claude. Puedes activarlo en el menú de permisos de la página.", sampling_disabled: "Claude no está disponible en esta cuenta.", rate_limited: "Has hecho muchos análisis seguidos o has llegado a tu límite de uso. Prueba dentro de un rato.", image_rejected: "No he podido leer esa imagen. Prueba con otra captura (PNG o JPG, menos de 20 MB).", images_unavailable: "Esta vista no puede enviar imágenes a Claude. Ábrela en claude.ai desde el navegador o la app.", invalid_json: "La respuesta llegó incompleta. Pulsa «Analizar gráfico» otra vez.", refused: "Claude no ha querido analizar esta imagen. Prueba con una captura solo del gráfico.", cancelled: "" }[e?.code];
+    $("status").textContent = msg ?? "Algo ha fallado al conectar con Claude. Inténtalo de nuevo en un momento.";
+  } finally { $("go").disabled = !sample || !imgFile; }
+});
+
+// ---------- preguntas de seguimiento ----------
+let turns = [];
+$("askForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const q = $("q").value.trim(); if (!q || !sample || !current) return;
+  if (!turns.length || turns.base !== current) { turns = [{ role: "user", content: `${RULES}\n\nEste es el análisis que hiciste de la captura de un gráfico (la imagen ya no está disponible; usa estos datos):\n${JSON.stringify(current)}\n\nResponde a las preguntas del usuario en español sencillo, en pocas frases, con sinceridad y sin prometer resultados.` }]; turns.base = current; }
+  turns.push({ role: "user", content: q });
+  $("q").value = ""; $("askBtn").disabled = true; $("answer").textContent = "Pensando…";
+  try {
+    const { text } = await sample(turns.slice(), { cache: false, onText: ({ text }) => { $("answer").textContent = text; } });
+    turns.push({ role: "assistant", content: text });
+  } catch (err) {
+    $("answer").textContent = err?.text || (err?.code === "rate_limited" ? "Demasiadas preguntas seguidas. Espera un poco." : "No he podido responder. Inténtalo otra vez.");
+    turns.pop();
+  } finally { $("askBtn").disabled = false; }
+});
+
+// ---------- arranque ----------
+render(history[0]?.a || EXAMPLE);
+renderHistory();
+$("avail").textContent = "Conectando con Claude…";
+(async () => {
+  try { sample = await window.claude?.use?.("sample"); } catch { sample = null; }
+  const lim = sample ? await sample.limits().catch(() => null) : null;
+  if (!sample || !lim?.images) { sample = sample && lim?.images ? sample : null; $("avail").textContent = "Abre esta página en claude.ai (navegador o app) para que Claude pueda analizar tus capturas."; $("go").disabled = true; return; }
+  $("avail").textContent = "La primera vez te pedirá permiso para usar Claude con imágenes. Cada análisis usa tu propio plan de Claude.";
+  $("go").disabled = !imgFile;
+  $("askP").hidden = !current || !!current.ejemplo;
+})();
+})();
+</script>
