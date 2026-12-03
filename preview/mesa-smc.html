@@ -1,0 +1,396 @@
+<title>Mesa SMC</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Mesa de análisis nocturna: pizarra azul tinta, un solo acento cian para lo accionable; verde/rojo/ámbar solo para estados */
+:root {
+  --bg: #0a0f17; --panel: #101722; --panel-2: #151e2c; --line: #1f2b3d; --line-2: #2b3b54;
+  --fg: #d6deeb; --dim: #8292ad; --faint: #4a5872; --white: #f2f6fc;
+  --acc: #4fc3f7; --ok: #34c38f; --bad: #f46a6a; --warn: #f1b44c;
+  --f-display: "Sora", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 14px/1.55 var(--f-body); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 18px 40px; }
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 14px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+h1 { margin: 0; font: 700 24px var(--f-display); color: var(--white); letter-spacing: -.01em; }
+h1 span { color: var(--acc); }
+.tag { font: 12px var(--f-mono); color: var(--dim); }
+.grid { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 14px; align-items: start; }
+@media (max-width: 900px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 16px; min-width: 0; }
+h2 { margin: 0 0 12px; font: 600 13px var(--f-display); letter-spacing: .08em; text-transform: uppercase; color: var(--white); display: flex; align-items: center; gap: 8px; }
+h2 .rt { margin-left: auto; text-transform: none; letter-spacing: 0; font: 12px var(--f-mono); color: var(--dim); }
+label { display: block; font: 11px var(--f-mono); color: var(--dim); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
+input[type=text], input[type=number], select { width: 100%; background: var(--panel-2); color: var(--fg); border: 1px solid var(--line-2); border-radius: 4px; padding: 8px 10px; font: 14px var(--f-mono); }
+input:focus-visible, select:focus-visible, button:focus-visible, .slot:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+.f2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.f3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.stack { display: grid; gap: 10px; }
+.slots { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.slot { border: 1px dashed var(--line-2); border-radius: 5px; background: var(--panel-2); min-height: 92px; display: grid; place-items: center; text-align: center; cursor: pointer; position: relative; overflow: hidden; padding: 6px; }
+.slot.over { border-color: var(--acc); }
+.slot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .55; }
+.slot .l { position: relative; font: 600 12px var(--f-display); color: var(--white); }
+.slot .s { position: relative; font-size: 11px; color: var(--dim); display: block; }
+.slot.has .s { color: var(--ok); }
+.slot .x { position: absolute; top: 4px; right: 4px; z-index: 1; padding: 0 6px; font-size: 12px; line-height: 18px; }
+button { font: 600 13px var(--f-body); border-radius: 4px; border: 1px solid var(--line-2); background: var(--panel-2); color: var(--fg); padding: 8px 12px; cursor: pointer; }
+button.go { background: var(--acc); color: #04131c; border-color: var(--acc); padding: 12px; font-size: 14px; width: 100%; }
+button:disabled { opacity: .5; cursor: default; }
+.status { font: 12px var(--f-mono); color: var(--warn); min-height: 1.3em; }
+.note { font-size: 12px; color: var(--dim); }
+.chip { display: inline-block; font: 600 11px var(--f-mono); padding: 2px 7px; border-radius: 3px; border: 1px solid currentColor; white-space: nowrap; }
+.decision { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; padding: 12px; border-radius: 5px; background: var(--panel-2); border: 1px solid var(--line); margin-bottom: 12px; }
+.decision .big { font: 700 22px var(--f-display); padding: 8px 14px; border: 2px solid currentColor; border-radius: 5px; text-align: center; }
+@media (max-width: 520px) { .decision { grid-template-columns: minmax(0, 1fr); } }
+.checks { display: grid; gap: 6px; }
+.ck { display: grid; grid-template-columns: 26px minmax(0, 150px) auto minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 7px 10px; border-left: 3px solid var(--c); background: color-mix(in srgb, var(--c) 6%, transparent); border-radius: 0 4px 4px 0; }
+.ck .n { font: 600 12px var(--f-mono); color: var(--dim); }
+.ck .nm { font-weight: 600; color: var(--white); }
+.ck .why { color: var(--fg); font-size: 13px; }
+@media (max-width: 620px) { .ck { grid-template-columns: 26px minmax(0, 1fr) auto; } .ck .why { grid-column: 2 / -1; } }
+.lect { margin: 12px 0 0; color: var(--fg); max-width: 72ch; }
+.kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; font-size: 13px; margin-top: 10px; }
+.kv dt { color: var(--dim); } .kv dd { margin: 0; color: var(--white); }
+.calc { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 16px; }
+@media (max-width: 900px) { .calc { grid-template-columns: minmax(0, 1fr); } }
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 700px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.tile { background: var(--panel-2); border: 1px solid var(--line); border-radius: 5px; padding: 9px 10px; }
+.tile small { display: block; font: 11px var(--f-mono); color: var(--dim); text-transform: uppercase; letter-spacing: .04em; }
+.tile b { font: 600 18px var(--f-mono); color: var(--white); font-variant-numeric: tabular-nums; }
+.tw { overflow-x: auto; margin-top: 12px; }
+table { width: 100%; border-collapse: collapse; font: 13px var(--f-mono); font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--dim); font-weight: 400; font-size: 11px; text-transform: uppercase; }
+tfoot td { color: var(--white); font-weight: 600; border-bottom: 0; }
+.warns { display: grid; gap: 6px; margin-top: 10px; }
+.warn { font-size: 13px; padding: 7px 10px; border-radius: 4px; border-left: 3px solid var(--c); background: color-mix(in srgb, var(--c) 8%, transparent); }
+.jstats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+@media (max-width: 760px) { .jstats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.prog { height: 6px; background: var(--line); border-radius: 3px; margin: 6px 0 12px; } .prog i { display: block; height: 100%; background: var(--acc); border-radius: 3px; }
+.res { display: flex; gap: 4px; justify-content: flex-end; flex-wrap: wrap; }
+.res button { padding: 3px 8px; font: 600 11px var(--f-mono); }
+.ex { color: var(--warn); }
+.disc { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line); padding-top: 10px; margin: 0; }
+@media (prefers-reduced-motion: no-preference) { .pulse { animation: pl 1.4s ease-in-out infinite; } @keyframes pl { 50% { opacity: .45; } } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Mesa <span>SMC</span></h1>
+    <span class="tag">barrida → MSS → OTE → madre + hijas · solo largos · costes de Trade Republic</span>
+  </header>
+
+  <div class="grid">
+    <section class="panel" aria-labelledby="h-in">
+      <h2 id="h-in">Setup</h2>
+      <div class="stack">
+        <div class="f2">
+          <div><label for="par">Par</label><input type="text" id="par" placeholder="ETH/EUR" autocomplete="off"></div>
+          <div><label for="tf">Temporalidad de entrada</label><select id="tf"><option>15 min</option><option selected>1H</option><option>4H</option><option>Diario</option></select></div>
+        </div>
+        <div>
+          <label>Capturas (toca, arrastra o pega)</label>
+          <div class="slots" id="slots"></div>
+        </div>
+        <div><label for="news">Noticias de alto impacto hoy</label>
+          <select id="news"><option value="">No lo sé (cuenta como sin datos)</option><option value="no">No hay ninguna cerca</option><option value="si">Sí, hay una en menos de 30 min</option></select></div>
+        <div class="f2">
+          <div><label for="ask">Ask (precio de compra)</label><input type="number" id="ask" step="any" inputmode="decimal" placeholder="1528.60"></div>
+          <div><label for="bid">Bid (precio de venta)</label><input type="number" id="bid" step="any" inputmode="decimal" placeholder="1516.11"></div>
+        </div>
+        <button class="go" id="go" type="button" disabled>Analizar setup</button>
+        <div class="status" id="status" role="status" aria-live="polite"></div>
+        <div class="note" id="avail"></div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="h-out">
+      <h2 id="h-out">Checklist y decisión <span class="rt" id="outTag"></span></h2>
+      <div id="out"></div>
+    </section>
+  </div>
+
+  <section class="panel" aria-labelledby="h-calc">
+    <h2 id="h-calc">Tamaño, costes y piramidación <span class="rt">cálculo exacto en la página, no de la IA</span></h2>
+    <div class="calc">
+      <div class="stack">
+        <div class="f3">
+          <div><label for="cap">Capital €</label><input type="number" id="cap" step="any" value="2500"></div>
+          <div><label for="rk">Riesgo %</label><input type="number" id="rk" step="any" value="1"></div>
+          <div><label for="fee">Comisión €</label><input type="number" id="fee" step="any" value="1"></div>
+        </div>
+        <div class="f3">
+          <div><label for="en">Entrada</label><input type="number" id="en" step="any"></div>
+          <div><label for="sl">Stop</label><input type="number" id="sl" step="any"></div>
+          <div><label for="tp">TP</label><input type="number" id="tp" step="any"></div>
+        </div>
+        <div class="note" id="spreadNote"></div>
+        <button type="button" id="save" disabled>Guardar en el diario</button>
+        <div class="note" id="saveNote"></div>
+      </div>
+      <div>
+        <div class="tiles" id="tiles"></div>
+        <div class="tw"><table id="pyr" aria-label="Plan de piramidación"></table></div>
+        <div class="warns" id="warns"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-j">
+    <h2 id="h-j">Diario de operaciones <span class="rt" id="jWhere"></span></h2>
+    <div class="jstats" id="jstats"></div>
+    <div class="note" id="jprogTxt"></div>
+    <div class="prog"><i id="jprog" style="width:0"></i></div>
+    <div class="tw"><table id="jt" aria-label="Operaciones guardadas"></table></div>
+  </section>
+
+  <p class="disc">Herramienta de apoyo, no asesoramiento financiero. La IA lee capturas y puede equivocarse con los niveles: comprueba cada precio antes de operar. El SMC y la piramidación no están probados con tus datos: usa el diario en papel antes de arriesgar dinero.</p>
+</div>
+
+<script>
+(() => {
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const eur = (v) => !isFinite(v) ? "—" : (v < 0 ? "−" : "") + Math.abs(v).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+const r2 = (v) => !isFinite(v) ? "—" : (v < 0 ? "−" : v > 0 ? "+" : "") + Math.abs(v).toFixed(2) + "R";
+const pc = (v, d = 2) => !isFinite(v) ? "—" : (v * 100).toFixed(d) + " %";
+const fx = (v) => !isFinite(v) ? "—" : v.toLocaleString("es-ES", { maximumFractionDigits: v < 1 ? 6 : 2 });
+
+// ---------- capturas ----------
+const SLOTS = [["diario", "Diario", "contexto"], ["h4", "4H", "contexto"], ["exec", "Entrada", "tu temporalidad"], ["liq", "Mapa de liquidez", "opcional"]];
+const imgs = {};
+$("slots").innerHTML = SLOTS.map(([k, l, s]) => `<div class="slot" id="slot-${k}" tabindex="0" role="button" aria-label="Captura ${l}"><img alt="" hidden><span><span class="l">${l}</span><span class="s">${s}</span></span><button type="button" class="x" hidden aria-label="Quitar captura ${l}">×</button><input type="file" accept="image/png,image/jpeg,image/webp" hidden></div>`).join("");
+let lastSlot = "exec";
+function setImg(k, f) {
+  if (!f || !/^image\//.test(f.type)) { $("status").textContent = "Ese archivo no es una imagen."; return; }
+  const el = $("slot-" + k); if (imgs[k]) URL.revokeObjectURL(imgs[k].url);
+  imgs[k] = { f, url: URL.createObjectURL(f) };
+  const im = el.querySelector("img"); im.src = imgs[k].url; im.hidden = false;
+  el.classList.add("has"); el.querySelector(".s").textContent = "lista"; el.querySelector(".x").hidden = false;
+  $("status").textContent = ""; refreshGo();
+}
+for (const [k, , s] of SLOTS) {
+  const el = $("slot-" + k), inp = el.querySelector("input");
+  el.addEventListener("click", (e) => { if (e.target.closest(".x")) return; lastSlot = k; inp.click(); });
+  el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inp.click(); } });
+  el.addEventListener("focus", () => (lastSlot = k));
+  inp.addEventListener("change", () => setImg(k, inp.files[0]));
+  el.addEventListener("dragover", (e) => { e.preventDefault(); el.classList.add("over"); });
+  el.addEventListener("dragleave", () => el.classList.remove("over"));
+  el.addEventListener("drop", (e) => { e.preventDefault(); el.classList.remove("over"); setImg(k, e.dataTransfer.files[0]); });
+  el.querySelector(".x").addEventListener("click", () => { URL.revokeObjectURL(imgs[k].url); delete imgs[k]; el.classList.remove("has"); el.querySelector("img").hidden = true; el.querySelector(".x").hidden = true; el.querySelector(".s").textContent = s; refreshGo(); });
+}
+document.addEventListener("paste", (e) => { const it = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith("image/")); if (it) setImg(imgs[lastSlot] ? (SLOTS.find(([k]) => !imgs[k])?.[0] || lastSlot) : lastSlot, it.getAsFile()); });
+
+// ---------- calculadora ----------
+const num = (id) => parseFloat($(id).value);
+function spread() { const a = num("ask"), b = num("bid"); return a > 0 && b > 0 && a >= b ? (a - b) / b : 0.008; }
+function calc() {
+  const cap = num("cap"), rk = num("rk") / 100, fee = num("fee") || 0, e = num("en"), st = num("sl"), tp = num("tp"), s = spread();
+  const R = cap * rk, out = { R, s, ok: false };
+  if (!(cap > 0 && rk > 0 && e > 0 && st > 0 && tp > 0)) return out;
+  if (!(st < e && tp > e)) { out.err = "Para un largo, el stop debe estar por debajo de la entrada y el TP por encima."; return out; }
+  const dist = (e - st) / e, up = (tp - e) / e;
+  let S = (R - 2 * fee) / (dist + s);
+  if (!(S > 0)) { out.err = `Con ${eur(R)} de riesgo, las comisiones (${eur(2 * fee)}) se comen todo el riesgo: no hay tamaño posible.`; return out; }
+  const capped = S > cap; if (capped) S = cap;
+  const leg = (size, entry) => { const cost = size * s + 2 * fee, gross = size * (tp - entry) / entry; return { size, entry, cost, gross, net: gross - cost }; };
+  const m = leg(S, e), h1 = leg(S * 0.5, e + (tp - e) * 0.33), h2 = leg(S * 0.25, e + (tp - e) * 0.66);
+  const lossM = S * dist + m.cost;
+  Object.assign(out, { ok: true, dist, up, S, capped, m, h1, h2, lossM, costR: m.cost / R, netRR: m.net / R, grossRR: (S * up) / R, be: 1 / (1 + m.net / lossM), totalR: (m.net + h1.net + h2.net) / R, costAll: m.cost + h1.cost + h2.cost });
+  out.costOK = out.costR <= 0.3 && out.netRR >= 2;
+  return out;
+}
+function renderCalc() {
+  const c = calc(), sp = c.s;
+  $("spreadNote").textContent = `Spread usado: ${pc(sp)} ${num("ask") > 0 && num("bid") > 0 ? "(de tu Ask y Bid)" : "(estimado; pon Ask y Bid para afinarlo)"} · Riesgo por operación: ${eur(c.R)}`;
+  const tile = (l, v, col) => `<div class="tile"><small>${l}</small><b${col ? ` style="color:${col}"` : ""}>${v}</b></div>`;
+  if (!c.ok) {
+    $("tiles").innerHTML = tile("Tamaño madre", "—") + tile("Coste", "—") + tile("R:R neto", "—") + tile("Acierto mínimo", "—");
+    $("pyr").innerHTML = ""; $("warns").innerHTML = c.err ? `<div class="warn" style="--c:var(--bad)">${esc(c.err)}</div>` : `<div class="note">Pon entrada, stop y TP (o analiza una captura y se rellenan solos).</div>`;
+    $("save").disabled = true; return c;
+  }
+  $("tiles").innerHTML = tile("Tamaño madre", eur(c.S)) + tile("Coste madre", `${eur(c.m.cost)} · ${c.costR.toFixed(2)}R`, c.costR > 0.3 ? "var(--bad)" : c.costR > 0.15 ? "var(--warn)" : "var(--ok)") +
+    tile("R:R neto", `${c.netRR.toFixed(2)} : 1`, c.netRR >= 2 ? "var(--ok)" : "var(--bad)") + tile("Acierto mínimo", pc(c.be, 0));
+  const row = (n, L, extra) => `<tr><td>${n}</td><td>${eur(L.size)}</td><td>${fx(L.entry)}</td><td>${eur(L.cost)}</td><td style="color:${L.net >= 0 ? "var(--ok)" : "var(--bad)"}">${eur(L.net)}</td><td>${extra}</td></tr>`;
+  const worth = (L) => L.net >= 4 * L.cost ? `<span class="chip" style="color:var(--ok)">compensa</span>` : `<span class="chip" style="color:var(--bad)">no compensa</span>`;
+  $("pyr").innerHTML = `<thead><tr><th>Posición</th><th>Tamaño</th><th>Entrada</th><th>Costes</th><th>Neto en TP</th><th></th></tr></thead><tbody>` +
+    row("Madre (100 %)", c.m, `stop ${fx(num("sl"))}`) + row("Hija 1 (50 %)", c.h1, worth(c.h1)) + row("Hija 2 (25 %)", c.h2, worth(c.h2)) +
+    `</tbody><tfoot><tr><td>Todo en el TP</td><td>${eur(c.S * 1.75)}</td><td></td><td>${eur(c.costAll)}</td><td>${eur(c.m.net + c.h1.net + c.h2.net)}</td><td>${r2(c.totalR)}</td></tr></tfoot>`;
+  const W = [];
+  if (c.capped) W.push(["warn", `El tamaño ideal superaba tu capital; lo he limitado a ${eur(c.S)}. Con este stop arriesgas menos de lo previsto.`]);
+  if (c.costR > 0.3) W.push(["bad", `Los costes de la madre son ${c.costR.toFixed(2)}R (más de 0,3R). Busca un stop más amplio en una temporalidad mayor o no operes.`]);
+  if (c.netRR < 2) W.push(["bad", `Después de costes el TP da ${c.netRR.toFixed(2)}R. El mínimo es 2R netos.`]);
+  if (c.costOK) W.push(["ok", `Costes aceptables: si toca el stop pierdes ${eur(c.lossM)} (1R); si llega al TP ganas ${eur(c.m.net)} con la madre sola.`]);
+  W.push(["acc", `Hijas: entradas supuestas al 33 % y al 66 % del recorrido. Añádelas solo con el stop de la madre ya en break-even (${fx(num("en") * (1 + 2 * (num("fee") || 0) / c.S + c.s))}).`]);
+  const C = { ok: "var(--ok)", bad: "var(--bad)", warn: "var(--warn)", acc: "var(--acc)" };
+  $("warns").innerHTML = W.map(([k, t]) => `<div class="warn" style="--c:${C[k]}">${esc(t)}</div>`).join("");
+  $("save").disabled = false;
+  return c;
+}
+["cap", "rk", "fee", "en", "sl", "tp", "ask", "bid"].forEach((id) => $(id).addEventListener("input", () => { renderCalc(); renderAnalysis(); saveSettings(); }));
+function saveSettings() { try { localStorage.setItem("smc-cuenta", JSON.stringify({ cap: $("cap").value, rk: $("rk").value, fee: $("fee").value })); } catch {} }
+try { const s = JSON.parse(localStorage.getItem("smc-cuenta") || "null"); if (s) { $("cap").value = s.cap; $("rk").value = s.rk; $("fee").value = s.fee; } } catch {}
+
+// ---------- análisis ----------
+const EXAMPLE = { ejemplo: true, par: "ETH/EUR", temporalidad: "1H",
+  lectura: "En 4H la estructura sigue bajista (máximos más bajos). En 1H hubo una barrida de los mínimos de 1.470 € con cierre de vuelta dentro del rango, pero aún no hay cambio de estructura: ningún cuerpo ha cerrado por encima de 1.536 €.",
+  checklist: [
+    { nombre: "Contexto 4H/Diario", estado: "FAIL", motivo: "Estructura bajista en 4H y Diario; no hay barrida macro con MSS alcista." },
+    { nombre: "Liquidez objetivo", estado: "OK", motivo: "Máximos iguales en 1.596–1.600 € por encima, a más de 2R." },
+    { nombre: "Manipulación + MSS", estado: "FAIL", motivo: "Barrida de 1.470 € visible, pero sin cierre de cuerpo por encima de 1.536 €." },
+    { nombre: "CRT", estado: "OK", motivo: "La vela de 4H hizo mecha bajo el rango y cerró dentro." },
+    { nombre: "Entrada OTE", estado: "SIN DATOS", motivo: "Sin MSS no hay desplazamiento del que medir el Fibonacci." }],
+  decision: "NO OPERAR", razon: "Contra la estructura de 4H y sin cambio de estructura confirmado.",
+  plan: { entrada: 1500, stop: 1462, tp: 1600, hija1: "Tras un cierre de 1H por encima de 1.536 €, en el retroceso al FVG.", invalidacion: "Cierre de 1H bajo 1.462 €." },
+  reconsiderar: "Un cierre de cuerpo de 1H por encima de 1.536 € (MSS) y un retroceso a la zona 1.495–1.505 €." };
+let current = null;
+const ST = { "OK": "var(--ok)", "FAIL": "var(--bad)", "SIN DATOS": "var(--warn)" };
+function renderAnalysis() {
+  const a = current; if (!a) return;
+  const c = calc();
+  const costRow = c.ok ? { nombre: "Costes", estado: c.costOK ? "OK" : "FAIL", motivo: c.costOK ? `${c.costR.toFixed(2)}R de costes · ${c.netRR.toFixed(2)}R netos al TP` : `${c.costR.toFixed(2)}R de costes · ${c.netRR.toFixed(2)}R netos al TP (mín. 2R, máx. 0,3R de costes)` } : { nombre: "Costes", estado: "SIN DATOS", motivo: "Faltan entrada, stop o TP." };
+  const rows = [...(a.checklist || []).slice(0, 5), costRow];
+  const allOk = rows.every((r) => r.estado === "OK");
+  const go = a.decision === "OPERAR" && allOk;
+  const col = go ? "var(--ok)" : "var(--bad)";
+  const why = go ? a.razon : a.decision === "OPERAR" && !c.costOK ? "La IA ve el setup, pero los costes no salen a cuenta." : a.razon;
+  $("outTag").innerHTML = a.ejemplo ? `<span class="chip ex">ejemplo</span>` : `${esc(a.par || "")} · ${esc(a.temporalidad || "")}`;
+  $("out").innerHTML = `<div class="decision"><div class="big" style="color:${col}">${go ? "OPERAR" : "NO OPERAR"}</div><div>${esc(why || "")}</div></div>
+    <div class="checks">${rows.map((r, i) => `<div class="ck" style="--c:${ST[r.estado] || "var(--warn)"}"><span class="n">${i < 5 ? i + 1 : "€"}</span><span class="nm">${esc(r.nombre)}</span><span class="chip" style="color:${ST[r.estado] || "var(--warn)"}">${esc(r.estado)}</span><span class="why">${esc(r.motivo)}</span></div>`).join("")}</div>
+    <p class="lect">${esc(a.lectura || "")}</p>
+    <dl class="kv">${a.plan?.hija1 ? `<dt>Hija 1</dt><dd>${esc(a.plan.hija1)}</dd>` : ""}${a.plan?.invalidacion ? `<dt>Invalidación</dt><dd>${esc(a.plan.invalidacion)}</dd>` : ""}${!go && a.reconsiderar ? `<dt>Para reconsiderar</dt><dd>${esc(a.reconsiderar)}</dd>` : ""}</dl>`;
+}
+function show(a, fill) {
+  current = a;
+  if (fill && a.plan) { for (const [id, k] of [["en", "entrada"], ["sl", "stop"], ["tp", "tp"]]) if (isFinite(+a.plan[k]) && +a.plan[k] > 0) $(id).value = +a.plan[k]; }
+  if (a.par && !$("par").value && !a.ejemplo) $("par").value = a.par;
+  renderCalc(); renderAnalysis();
+}
+
+const RULES = `REGLAS (SMC/ICT, solo LARGOS al contado, sin apalancamiento):
+Definiciones: swing = vela con 2 velas a cada lado con máximos más bajos (o mínimos más altos). Barrida = una mecha supera un swing previo o altos/bajos iguales y el CUERPO cierra de vuelta dentro del rango. Desplazamiento = 1-3 velas de cuerpo ≥1,5 veces la media de las 20 anteriores, en sentido contrario a la barrida. MSS = un CUERPO cierra por encima del último swing alto que originó la barrida. FVG = hueco entre la mecha de la vela 1 y la de la vela 3 del desplazamiento. OB = última vela bajista antes del desplazamiento. OTE = retroceso entre el 61,8 % y el 78,6 % del desplazamiento.
+Condiciones obligatorias, en orden:
+1. Contexto: estructura alcista en 4H/Diario (máximos y mínimos crecientes) o barrida de un mínimo macro con MSS alcista en 4H; y ninguna noticia de alto impacto a menos de 30 min.
+2. Liquidez objetivo: pool por encima (altos iguales, máximo relevante o liquidaciones) a al menos 2R de la entrada.
+3. Manipulación: barrida de un mínimo previo + desplazamiento + MSS alcista.
+4. CRT: la vela o sesión de referencia hizo mecha bajo el rango anterior y cerró su cuerpo dentro.
+5. Entrada OTE: FVG/OB dentro de la zona OTE; nunca perseguir rupturas.
+Stop: justo bajo el mínimo de la barrida. TP: pool de liquidez opuesto, mínimo 2R.
+Si falta el dato para una condición, su estado es "SIN DATOS" (cuenta como fallo). Nunca inventes niveles, velas ni noticias que no veas.`;
+function prompt(order) {
+  const news = { "": "el usuario no sabe si hay noticias (condición 1: SIN DATOS si dependes de ello)", no: "el usuario confirma que NO hay noticias de alto impacto cerca", si: "HAY una noticia de alto impacto en menos de 30 minutos" }[$("news").value];
+  return `Eres un analista de trading que aplica SMC/ICT con disciplina. Tu respuesta por defecto es NO OPERAR: solo di OPERAR si las 5 condiciones están confirmadas con lo que ves.
+
+Par: ${$("par").value.trim() || "el que se vea en las capturas"}. Temporalidad de entrada: ${$("tf").value}. Noticias: ${news}.
+Las imágenes adjuntas, en este orden: ${order.join(", ")}.
+
+${RULES}
+
+Lee las capturas, cita los precios que se ven y evalúa cada condición. Aunque la decisión sea NO OPERAR, si hay una idea clara propón el plan (entrada, stop, tp) para que el usuario lo vigile; si no la hay, pon el plan a null. Los precios del plan son números, sin símbolos ni separador de miles.
+Responde SOLO con JSON con esta forma:
+{"par":"ETH/EUR","temporalidad":"1H","lectura":"2-3 frases con los precios que lees","checklist":[{"nombre":"Contexto 4H/Diario","estado":"OK|FAIL|SIN DATOS","motivo":"una línea"},{"nombre":"Liquidez objetivo",...},{"nombre":"Manipulación + MSS",...},{"nombre":"CRT",...},{"nombre":"Entrada OTE",...}],"decision":"OPERAR|NO OPERAR","razon":"una frase","plan":{"entrada":1500.5,"stop":1462,"tp":1600,"hija1":"cuándo y dónde añadir la hija 1","invalidacion":"qué la invalida"},"reconsiderar":"qué tendría que pasar, con niveles"}
+Español claro, frases cortas, sin lenguaje de certeza.`;
+}
+
+let sample = null, maxImgs = 0;
+function refreshGo() { $("go").disabled = !sample || !Object.keys(imgs).length; }
+$("go").addEventListener("click", async () => {
+  const keys = SLOTS.map(([k]) => k).filter((k) => imgs[k]).slice(0, maxImgs || 4);
+  if (!sample || !keys.length) return;
+  const names = { diario: "gráfico Diario", h4: "gráfico 4H", exec: `gráfico de entrada (${$("tf").value})`, liq: "mapa de liquidaciones/liquidez" };
+  $("go").disabled = true; $("status").innerHTML = `<span class="pulse">Revisando las 5 condiciones… suele tardar entre 30 y 90 segundos.</span>`;
+  try {
+    const a = await sample.json(prompt(keys.map((k) => names[k])), { images: keys.map((k) => imgs[k].f), modelTier: "complex", cache: false });
+    if (!a || !Array.isArray(a.checklist)) throw { code: "invalid_json" };
+    show(a, true); $("status").textContent = "";
+  } catch (e) {
+    $("status").textContent = { not_granted: "No has permitido que la página use Claude; actívalo en su menú de permisos.", rate_limited: "Muchos análisis seguidos o límite de uso alcanzado. Prueba en un rato.", image_rejected: "Alguna captura no se pudo leer. Usa PNG o JPG de menos de 20 MB.", images_unavailable: "Esta vista no puede enviar imágenes. Abre la página en claude.ai.", invalid_json: "La respuesta llegó incompleta. Pulsa «Analizar setup» otra vez.", refused: "Claude no analizó estas imágenes. Prueba con capturas solo del gráfico.", sampling_disabled: "Claude no está disponible en esta cuenta." }[e?.code] ?? "Algo falló al conectar con Claude. Inténtalo de nuevo.";
+  } finally { refreshGo(); }
+});
+
+// ---------- diario ----------
+let db = null, col = null, trades = [], local = false;
+function loadLocal() { try { trades = JSON.parse(localStorage.getItem("smc-diario") || "[]"); } catch { trades = []; } renderJournal(); }
+function saveLocal() { try { localStorage.setItem("smc-diario", JSON.stringify(trades)); } catch {} }
+$("save").addEventListener("click", async () => {
+  const c = calc(); if (!c.ok) return;
+  const t = { t: Date.now(), par: $("par").value.trim() || current?.par || "—", tf: $("tf").value, decision: current && !current.ejemplo ? (current.decision === "OPERAR" && c.costOK ? "OPERAR" : "NO OPERAR") : "manual",
+    entrada: num("en"), stop: num("sl"), tp: num("tp"), riesgo: c.R, tamano: Math.round(c.S * 100) / 100, costeR: Math.round(c.costR * 100) / 100, netRR: Math.round(c.netRR * 100) / 100, estado: "abierta", resultadoR: null };
+  $("save").disabled = true;
+  try {
+    if (col) await col.add(t); else { t.id = "l" + t.t; trades.unshift(t); saveLocal(); renderJournal(); }
+    $("saveNote").textContent = "Guardada. Marca el resultado en el diario cuando se cierre.";
+  } catch (e) { $("saveNote").textContent = e?.code === "quota_exceeded" ? "El diario está lleno: borra operaciones antiguas." : "No se pudo guardar. Inténtalo otra vez."; }
+  finally { $("save").disabled = false; }
+});
+async function setResult(id, estado, R) {
+  const t = trades.find((x) => x.id === id); if (!t) return;
+  const patch = { estado, resultadoR: estado === "borrar" ? null : Math.round(R * 100) / 100 };
+  try {
+    if (estado === "borrar") { if (col) await col.doc(id).delete(); else { trades = trades.filter((x) => x.id !== id); saveLocal(); renderJournal(); } return; }
+    if (col) await col.doc(id).update(patch); else { Object.assign(t, patch); saveLocal(); renderJournal(); }
+  } catch { $("jprogTxt").textContent = "No se pudo actualizar la operación. Inténtalo otra vez."; }
+}
+$("jt").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-r]"); if (!b) return;
+  const t = trades.find((x) => x.id === b.dataset.id); if (!t) return;
+  const k = b.dataset.r;
+  if (k === "tp") setResult(t.id, "tp", t.netRR);
+  else if (k === "sl") setResult(t.id, "sl", -1);
+  else if (k === "be") setResult(t.id, "be", -t.costeR);
+  else if (k === "del") setResult(t.id, "borrar", 0);
+  else if (k === "otro") { const row = b.closest("tr"), inp = row.querySelector("input"); inp.hidden = false; inp.focus(); }
+});
+$("jt").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches("input[data-id]")) { const v = parseFloat(e.target.value.replace(",", ".")); if (isFinite(v)) setResult(e.target.dataset.id, "manual", v); } });
+function renderJournal() {
+  const closed = trades.filter((t) => t.estado !== "abierta" && Number.isFinite(t.resultadoR));
+  const wins = closed.filter((t) => t.resultadoR > 0).length, sumR = closed.reduce((s, t) => s + t.resultadoR, 0), euros = closed.reduce((s, t) => s + t.resultadoR * (t.riesgo || 0), 0);
+  const tile = (l, v, colr) => `<div class="tile"><small>${l}</small><b${colr ? ` style="color:${colr}"` : ""}>${v}</b></div>`;
+  const cc = (v) => (v > 0 ? "var(--ok)" : v < 0 ? "var(--bad)" : "");
+  $("jstats").innerHTML = tile("Cerradas", closed.length) + tile("Acierto", closed.length ? pc(wins / closed.length, 0) : "—") + tile("Resultado", r2(sumR), cc(sumR)) + tile("Por operación", closed.length ? r2(sumR / closed.length) : "—", cc(sumR)) + tile("En euros", eur(euros), cc(euros));
+  $("jprog").style.width = Math.min(100, (closed.length / 30) * 100) + "%";
+  $("jprogTxt").textContent = closed.length >= 30 ? (sumR > 0 ? "Con 30 o más operaciones y resultado positivo, hay indicios de ventaja. Sigue en papel un poco más antes de usar dinero real." : "Con 30 o más operaciones y resultado negativo, el sistema no tiene ventaja así. Ajústalo antes de usar dinero real.") : `${closed.length} de 30 operaciones cerradas para empezar a sacar conclusiones.`;
+  const ST2 = { abierta: ["abierta", "var(--acc)"], tp: ["TP", "var(--ok)"], sl: ["stop", "var(--bad)"], be: ["break-even", "var(--warn)"], manual: ["a mano", "var(--dim)"] };
+  $("jt").innerHTML = trades.length ? `<thead><tr><th>Fecha</th><th>Par</th><th>Entrada / Stop / TP</th><th>Riesgo</th><th>R:R neto</th><th>Estado</th><th>Resultado</th><th></th></tr></thead><tbody>` + trades.map((t) => {
+    const s = ST2[t.estado] || ST2.manual;
+    return `<tr><td>${esc(new Date(t.t).toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }))}</td><td>${esc(t.par)} · ${esc(t.tf)}</td><td>${fx(t.entrada)} / ${fx(t.stop)} / ${fx(t.tp)}</td><td>${eur(t.riesgo)}</td><td>${Number.isFinite(t.netRR) ? t.netRR.toFixed(2) : "—"}</td><td><span class="chip" style="color:${s[1]}">${s[0]}</span></td><td style="color:${cc(t.resultadoR)}">${Number.isFinite(t.resultadoR) ? r2(t.resultadoR) : "—"}</td>
+      <td><div class="res">${t.estado === "abierta" ? `<button type="button" data-r="tp" data-id="${esc(t.id)}">TP</button><button type="button" data-r="sl" data-id="${esc(t.id)}">Stop</button><button type="button" data-r="be" data-id="${esc(t.id)}">BE</button><button type="button" data-r="otro" data-id="${esc(t.id)}">Otro</button><input type="text" data-id="${esc(t.id)}" placeholder="R y Enter" aria-label="Resultado en R" hidden style="width:90px;padding:3px 6px">` : ""}<button type="button" data-r="del" data-id="${esc(t.id)}" aria-label="Borrar operación">×</button></div></td></tr>`;
+  }).join("") + "</tbody>" : `<tbody><tr><td class="note" style="text-align:left;white-space:normal">Aún no hay operaciones. Cuando tengas un plan en la calculadora, pulsa «Guardar en el diario» y marca después si llegó al TP, al stop o a break-even.</td></tr></tbody>`;
+}
+
+// ---------- arranque ----------
+show(EXAMPLE, true);
+loadLocal();
+$("jWhere").textContent = "conectando…";
+(async () => {
+  try { sample = await window.claude?.use?.("sample"); } catch { sample = null; }
+  const lim = sample ? await sample.limits().catch(() => null) : null;
+  if (!lim?.images) { sample = null; $("avail").textContent = "Abre esta página en claude.ai para que Claude analice tus capturas. La calculadora y el diario funcionan igual."; }
+  else { maxImgs = lim.images.maxCount || 4; $("avail").textContent = "La primera vez te pide permiso para usar Claude con imágenes. Cada análisis usa tu plan de Claude."; }
+  refreshGo();
+})();
+(async () => {
+  let user = null;
+  try { [db, user] = await Promise.all([window.claude?.use?.("db"), window.claude?.use?.("user")]); } catch {}
+  const id = user ? await user.id().catch(() => null) : null;
+  if (!db || !id) { local = true; $("jWhere").textContent = "guardado solo en este navegador"; return; }
+  col = db.collection("data/users/" + id);
+  const timer = setTimeout(() => ($("jWhere").textContent = "no se puede conectar con tu diario todavía…"), 10000);
+  col.orderBy("t", "desc").limit(300).onSnapshot((snap) => {
+    if (!snap.metadata.fromCache) clearTimeout(timer);
+    trades = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    $("jWhere").textContent = "privado · guardado en tu cuenta";
+    renderJournal();
+  }, () => { clearTimeout(timer); $("jWhere").textContent = "no se pudo cargar el diario"; });
+})();
+})();
+</script>
