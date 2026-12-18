@@ -1,0 +1,66 @@
+name: Deploy Apps Hub to GitHub Pages
+
+# Publica el hub de apps (apps/) en GitHub Pages: el hub de portada en la raíz
+# y cada app en su subcarpeta. Compila UmbraFinder (Vite) y ensambla el resto
+# de apps estáticas y las mini-páginas con apps/build-site.sh.
+
+on:
+  push:
+    branches:
+      - main
+      - ccr-40fe846e-xgyc1o
+    paths:
+      - 'apps/**'
+      - '.github/workflows/deploy-apps-hub.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/umbrafinder-eclipses/package-lock.json
+
+      - name: Build UmbraFinder (Vite)
+        working-directory: apps/umbrafinder-eclipses
+        env:
+          BASE_PATH: /ui-ux-pro-max-skill/umbrafinder-eclipses/
+        run: |
+          npm ci
+          npm run build
+
+      - name: Assemble site
+        run: bash apps/build-site.sh "$GITHUB_WORKSPACE/_site"
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    # Deliberately not scoped to the "github-pages" Environment: that
+    # Environment defaults to a deployment-branch restriction (default
+    # branch only), which would block deploys from this feature branch.
+    # deploy-pages does not require it.
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

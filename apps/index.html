@@ -68,7 +68,7 @@
 <body>
 <header>
   <h1>Mis <span>Apps</span></h1>
-  <p class="sub">Todas las apps creadas, reunidas en un solo sitio. Pulsa <b>Abrir</b> en las web; las nativas/backend muestran su comando de arranque.</p>
+  <p class="sub">Todas las apps creadas, reunidas en un solo sitio. Pulsa <b>Abrir</b> para ver cada web; las nativas/backend abren una ficha con su descripción y su código.</p>
 </header>
 
 <div class="controls">
@@ -80,7 +80,7 @@
 <main class="grid" id="grid"></main>
 
 <footer>
-  Hub generado automáticamente · sirve esta carpeta con <code>python3 launch.py</code> para que los enlaces funcionen.
+  Hub de proyectos de Luis · publicado con GitHub Pages.
 </footer>
 
 <script>
@@ -122,19 +122,14 @@ document.getElementById("q").addEventListener("input", e=>{query=e.target.value.
 function card(a){
   const el=document.createElement("article"); el.className="card";
   const tags=a.tags.map(t=>`<span class="tag">${t}</span>`).join("");
-  let action;
-  if(a.type==="static"){
-    action=`<a class="open" href="./${a.slug}/${a.entry}">Abrir ↗</a><span class="tag">${TYPE_LABEL[a.type]}</span>`;
-  }else{
-    action=`<span class="badge">${TYPE_LABEL[a.type]} · requiere arranque</span>`;
-  }
-  const cmd = a.run ? `<div class="cmd">cd apps/${a.slug} && ${a.run}</div>` : "";
+  // En el sitio publicado cada app vive en ./<slug>/ (demo real o ficha).
+  const label = (a.type==="static"||a.type==="spa") ? "Abrir ↗" : "Ver ficha ↗";
+  const action=`<a class="open" href="./${a.slug}/">${label}</a><span class="tag">${TYPE_LABEL[a.type]}</span>`;
   el.innerHTML=`
     <div class="top"><span class="emoji">${a.emoji}</span><span class="name">${a.name}</span></div>
     <p class="desc">${a.desc}</p>
     <div class="tags">${tags}</div>
-    <div class="actions">${action}</div>
-    ${cmd}`;
+    <div class="actions">${action}</div>`;
   return el;
 }
 
