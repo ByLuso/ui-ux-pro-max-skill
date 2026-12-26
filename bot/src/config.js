@@ -42,7 +42,7 @@ export const cfg = {
     aggroEvery: num("AGGRO_EVERY_H", 72),
     aggroUniverse: num("AGGRO_UNIVERSE", 150), // entre cuántas monedas de Binance (las de más volumen) elige
     aggroBand: num("AGGRO_BAND", 0.02),        // margen sobre la media de BTC para entrar (+2%) y salir (−2%)      // cada tramo cambia de monedas cada estas horas (= número de tramos)
-    aggroStartEur: num("AGGRO_START_EUR", 50), // saldo ficticio inicial
+    aggroStartEur: num("AGGRO_START_EUR", 1000), // saldo ficticio inicial
     maxDD: num("SPOT_MAX_DRAWDOWN", 0.25),     // freno: si la cartera cae este % desde su máximo, deja de comprar
     explore: num("SPOT_EXPLORE", 0),           // compras de prueba con el modelo (desactivado: compraba lo que caía)
     exploreEur: num("SPOT_EXPLORE_EUR", 2),    // euros ficticios por compra de prueba
@@ -80,8 +80,8 @@ export const cfg = {
     maxCreatorPrior: num("GUARD_MAX_CREATOR_PRIOR", 5),
   },
   // Cartera de prueba (dinero ficticio, en euros)
-  paperStartEur: num("PAPER_START_EUR", 50),
-  paperTradeEur: num("PAPER_TRADE_EUR", 5),
+  paperStartEur: num("PAPER_START_EUR", 1000),
+  paperTradeEur: num("PAPER_TRADE_EUR", 100),
   paperMaxOpen: num("PAPER_MAX_OPEN", 5),
   maxSolPerTrade: num("MAX_SOL_PER_TRADE", 0.03),
   maxOpen: num("MAX_OPEN", 2),

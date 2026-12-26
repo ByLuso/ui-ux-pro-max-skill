@@ -40,7 +40,7 @@ Conclusión honesta: en esos 480 días la estrategia quedó cerca de cero mientr
 
 **Freno de emergencia:** decidido de antemano, como recomiendan las guías de trading algorítmico. Si la cartera cae un 25% desde su máximo (casi el doble de la peor caída de la prueba), deja de comprar hasta que la reinicies (`SPOT_MAX_DRAWDOWN`). En los tokens de Binance Wallet, las comisiones y el deslizamiento se comen la ganancia de cualquier estrategia probada, así que se vigilan pero la cartera no los compra. El panel *Estrategia de la cartera* enseña el estado del mercado, la prueba con los últimos ~40 días y los resultados en vivo. Se desactiva con `SPOT_TREND=0`.
 
-**Segunda cartera: «Agresiva» (rotación de momentum, solo Binance).** Tiene sus propios 50 € ficticios para compararla con la prudente. Cuando BTC supera su media de 30 días en **más de un 2 %**, mantiene las **8 monedas más fuertes de la semana** (entre las **150** de Binance con más volumen y solo si están sobre su EMA 50). Cuando BTC cae **más de un 2 %** por debajo, pasa a liquidez.
+**Segunda cartera: «Agresiva» (rotación de momentum, solo Binance).** Tiene sus propios 1.000 € ficticios para compararla con la prudente. Cuando BTC supera su media de 30 días en **más de un 2 %**, mantiene las **8 monedas más fuertes de la semana** (entre las **150** de Binance con más volumen y solo si están sobre su EMA 50). Cuando BTC cae **más de un 2 %** por debajo, pasa a liquidez.
 
 Actualización (diciembre 2026), probada con 342 días de velas de 1 h de 200 monedas (BTC −48%): el margen del 2 % reduce los cambios de señal de 145 a 13 y mejora el resultado con 80, 150 y 200 monedas; elegir entre 150 da el mejor resultado.
 
@@ -134,9 +134,9 @@ Abre **http://localhost:8787/radar**. El radar **solo vigila y avisa: no compra 
 
 Fuentes, todas gratis y sin clave: Binance (data-api.binance.vision), GeckoTerminal, CoinGecko y los RSS de cada medio. Para desactivar el radar, arranca con `RADAR=off`.
 
-## Cartera de prueba (50 € ficticios)
+## Cartera de prueba (1.000 € ficticios)
 
-Arriba del panel verás una **cartera de prueba** que empieza con 50 € ficticios y opera sola, en tiempo real, con las mismas señales, la misma estrategia de salida y las mismas comisiones que usaría el dinero real. Compra 5 € por operación con un máximo de 5 posiciones a la vez. Junto a ella:
+Arriba del panel verás una **cartera de prueba** que empieza con 1.000 € ficticios y opera sola, en tiempo real, con las mismas señales, la misma estrategia de salida y las mismas comisiones que usaría el dinero real. Compra 100 € por operación con un máximo de 5 posiciones a la vez. Junto a ella:
 
 - **Ahora mismo:** los lanzamientos que está observando y cuánto le falta para decidir, su última decisión y qué está haciendo el radar.
 - **Operaciones:** posiciones abiertas con su ganancia o pérdida en euros y cada compra y venta según ocurre.
