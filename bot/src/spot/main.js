@@ -256,12 +256,12 @@ function trendPass(H) {
 }
 // ---------- cartera agresiva: rotación de momentum ----------
 function aggroPass(H) {
-  const btc = market.coins.get("cex:BTCUSDT"), bt = btcTrend(btc?.h1).get(H - H1);
+  const btc = market.coins.get("cex:BTCUSDT"), bt = btcTrend(btc?.h1, AGGRO.band).get(H - H1);
   const list = [...market.coins.values()].filter((c) => c.kind === "cex" && c.last && c.last.t === H && c.last.s)
     .map((c) => ({ id: c.id, sym: c.sym, vol: c.vol24 || 0, dEma50: c.last.s.dEma50, r168: c.last.s.r168 }));
   if (list.length < 30 || !bt) return;
   const picks = aggroPick(list), on = bt.up;
-  S.aggro = { t: H, on, picks: picks.map((x) => ({ sym: x.sym, r168: x.r168 })) };
+  S.aggro = { t: H, on, r: bt.r, band: AGGRO.band, picks: picks.map((x) => ({ sym: x.sym, r168: x.r168 })) };
   { const ls = [...market.coins.values()].filter((c) => c.kind === "cex" && c.last && c.last.t === H).map((c) => ({ id: c.id, s: c.last.s })); pushObs(H, regimeOf(ls), bt, picks.length ? picks.reduce((a, x) => a + x.r168, 0) / picks.length : null); }
   if (!cfg.spot.aggro || S.paused || Date.now() - H > 60 * 60000 || market.status.ws !== "conectado" || !market.eurUsdt) return;
   const r = rot.catchUp(H, market.coins, picks, on, eur());

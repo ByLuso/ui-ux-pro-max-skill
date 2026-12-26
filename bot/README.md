@@ -40,7 +40,19 @@ Conclusión honesta: en esos 480 días la estrategia quedó cerca de cero mientr
 
 **Freno de emergencia:** decidido de antemano, como recomiendan las guías de trading algorítmico. Si la cartera cae un 25% desde su máximo (casi el doble de la peor caída de la prueba), deja de comprar hasta que la reinicies (`SPOT_MAX_DRAWDOWN`). En los tokens de Binance Wallet, las comisiones y el deslizamiento se comen la ganancia de cualquier estrategia probada, así que se vigilan pero la cartera no los compra. El panel *Estrategia de la cartera* enseña el estado del mercado, la prueba con los últimos ~40 días y los resultados en vivo. Se desactiva con `SPOT_TREND=0`.
 
-**Segunda cartera: «Agresiva» (rotación de momentum, solo Binance).** Tiene sus propios 50 € ficticios para compararla con la prudente. Mientras BTC esté por encima de su media de 30 días, mantiene las **8 monedas más fuertes de la semana** (entre las 80 de Binance con más volumen y solo si están sobre su EMA 50). Cuando BTC cae por debajo, pasa a liquidez. El capital está repartido en 72 tramos y cada hora rota uno (cada tramo cambia de monedas cada 72 h), así que la cartera se renueva poco a poco y el resultado no depende de la hora a la que se rota.
+**Segunda cartera: «Agresiva» (rotación de momentum, solo Binance).** Tiene sus propios 50 € ficticios para compararla con la prudente. Cuando BTC supera su media de 30 días en **más de un 2 %**, mantiene las **8 monedas más fuertes de la semana** (entre las **150** de Binance con más volumen y solo si están sobre su EMA 50). Cuando BTC cae **más de un 2 %** por debajo, pasa a liquidez.
+
+Actualización (diciembre 2026), probada con 342 días de velas de 1 h de 200 monedas (BTC −48%): el margen del 2 % reduce los cambios de señal de 145 a 13 y mejora el resultado con 80, 150 y 200 monedas; elegir entre 150 da el mejor resultado.
+
+| Versión | Resultado | Caída máx. | Cambios de señal |
+|---|---|---|---|
+| 80 monedas, cruce de la media (anterior) | +18% | 31% | 145 |
+| 80 monedas, margen del 2 % | +37% | 23% | 13 |
+| **150 monedas, margen del 2 % (la que usa)** | **+67%** | **25%** | **13** |
+| 200 monedas, margen del 2 % | +59% | 23% | 13 |
+| Confirmación de 24–72 h en vez de margen | −2% a +28% | 25–34% | 17–29 |
+
+La lista de monedas es la de hoy, lo que puede inflar algo el resultado, más cuanto más amplia sea la lista. El capital está repartido en 72 tramos y cada hora rota uno (cada tramo cambia de monedas cada 72 h), así que la cartera se renueva poco a poco y el resultado no depende de la hora a la que se rota.
 
 Cómo se eligió, con 480 días de velas de 1 h de 80 monedas de Binance (BTC −25% en ese tiempo):
 

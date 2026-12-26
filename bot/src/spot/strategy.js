@@ -30,13 +30,20 @@ export function regimeOf(list) {
   return { n: l.length, breadth, week, on: breadth > TREND.breadth && week > TREND.week, pct };
 }
 
-// BTC por encima de su media exponencial de 30 días (720 h): filtro de tendencia de largo plazo
-export function btcTrend(h1) {
+// BTC por encima de su media exponencial de 30 días (720 h): filtro de tendencia de largo plazo.
+// Con `band` (p. ej. 0,02) hay margen: se enciende al pasar la media en +2% y se apaga al caer un 2% por debajo,
+// para no entrar y salir con cada cruce de unas horas.
+export function btcTrend(h1, band = 0) {
   const m = new Map();
   if (!h1 || h1.length < 300) return m;
-  let e = h1.slice(0, 200).reduce((a, k) => a + k.c, 0) / 200;
+  let e = h1.slice(0, 200).reduce((a, k) => a + k.c, 0) / 200, on = false;
   const k = 2 / 721;
-  for (const x of h1) { e = x.c * k + e * (1 - k); m.set(x.t, { up: x.c > e, ema: e }); }
+  for (const x of h1) {
+    e = x.c * k + e * (1 - k);
+    const r = x.c / e - 1;
+    on = band ? (on ? r > -band : r > band) : r > 0;
+    m.set(x.t, { up: on, ema: e, r });
+  }
   return m;
 }
 

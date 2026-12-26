@@ -1,6 +1,6 @@
 // Cartera agresiva: rotación de momentum (solo Binance), con dinero ficticio.
-// Mientras BTC está por encima de su media de 30 días, mantiene las 8 monedas más fuertes de la semana entre las 80
-// con más volumen (solo las que están sobre su EMA 50). Si BTC cae por debajo, pasa a liquidez.
+// Cuando BTC supera su media de 30 días en más de un 2%, mantiene las 8 monedas más fuertes de la semana entre las 150
+// con más volumen (solo las que están sobre su EMA 50). Si BTC cae más de un 2% por debajo, pasa a liquidez.
 // El capital se reparte en 72 tramos; cada hora rota solo uno (cada tramo cambia de monedas cada 72 h). Así el
 // resultado no depende de la hora a la que se rota, que era pura suerte al probarlo con un solo tramo.
 // Probada con 480 días de velas de 1 h de 80 monedas de Binance (ver README). Más rentabilidad y más riesgo que la prudente.
@@ -13,10 +13,10 @@ import { fmtPx } from "./wallet.js";
 const H1 = 3600e3;
 export const AGGRO = {
   name: "Rotación de momentum",
-  top: cfg.spot.aggroTop, every: cfg.spot.aggroEvery, universe: 80,
+  top: cfg.spot.aggroTop, every: cfg.spot.aggroEvery, universe: cfg.spot.aggroUniverse, band: cfg.spot.aggroBand,
   fee: cfg.spot.cexFee + 0.0005, // comisión + deslizamiento por lado
-  // Cartera simulada con 480 días (BTC −25%), partida en mitades y tercios; ver README
-  design: { days: 480, ret: 0.43, maxDD: 0.26, btc: -0.25, bear: { ret: -0.09, btc: -0.41 }, bull: { ret: 0.57, btc: 0.28 } },
+  // Cartera simulada con 342 días de velas de 1 h (BTC −48%), partida en mitades; ver README
+  design: { days: 342, ret: 0.67, maxDD: 0.25, btc: -0.48, h1: { ret: -0.01, btc: -0.34 }, h2: { ret: 0.70, btc: -0.20 }, prev: { ret: 0.18, maxDD: 0.31 } },
 };
 
 // Las `top` más fuertes en 7 días entre las 80 de más volumen, solo si están sobre su EMA 50: [{ id, r168 }]
@@ -122,7 +122,7 @@ export class RotationWallet {
 
 // Prueba escalonada con el historial que se descarga al arrancar (velas de 1 h). Mismas reglas que en vivo.
 export function backtest(coins) {
-  const btc = coins.find((c) => c.pair === "BTCUSDT"), bt = btcTrend(btc?.h1);
+  const btc = coins.find((c) => c.pair === "BTCUSDT"), bt = btcTrend(btc?.h1, AGGRO.band);
   const series = coins.filter((c) => c.h1 && c.h1.length > 300).map((c) => {
     const cl = c.h1.map((k) => k.c), e50 = ema(cl, 50), at = new Map(c.h1.map((k, i) => [k.t, i]));
     return { id: c.id, h: c.h1, cl, e50, at, vol: c.vol24 || 0 };

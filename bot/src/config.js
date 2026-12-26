@@ -39,7 +39,9 @@ export const cfg = {
     trendWeek: num("SPOT_TREND_WEEK", 0.75),   // mínimo de monedas de Binance que suben en 7 días
     aggro: num("SPOT_AGGRO", 1),               // 1 = segunda cartera de prueba «Agresiva» (rotación de momentum)
     aggroTop: num("AGGRO_TOP", 8),             // cuántas monedas mantiene a la vez
-    aggroEvery: num("AGGRO_EVERY_H", 72),      // cada tramo cambia de monedas cada estas horas (= número de tramos)
+    aggroEvery: num("AGGRO_EVERY_H", 72),
+    aggroUniverse: num("AGGRO_UNIVERSE", 150), // entre cuántas monedas de Binance (las de más volumen) elige
+    aggroBand: num("AGGRO_BAND", 0.02),        // margen sobre la media de BTC para entrar (+2%) y salir (−2%)      // cada tramo cambia de monedas cada estas horas (= número de tramos)
     aggroStartEur: num("AGGRO_START_EUR", 50), // saldo ficticio inicial
     maxDD: num("SPOT_MAX_DRAWDOWN", 0.25),     // freno: si la cartera cae este % desde su máximo, deja de comprar
     explore: num("SPOT_EXPLORE", 0),           // compras de prueba con el modelo (desactivado: compraba lo que caía)
