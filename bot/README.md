@@ -66,6 +66,8 @@ Cómo se eligió, con 480 días de velas de 1 h de 80 monedas de Binance (BTC �
 
 Con un solo tramo, el resultado dependía de la hora exacta de la rotación (suerte). Escalonada, todas las variantes cercanas salen positivas, que es lo que se espera de una ventaja real. Aun así: la lista de monedas es la de hoy (las que sobrevivieron), lo que puede inflar algo el resultado; y una caída del 26% o más es posible. Se desactiva con `SPOT_AGGRO=0`.
 
+**Informe diario** (`node bot/scripts/informe.mjs <carpeta>`): calcula con datos gratis de Binance el estado de BTC, ETH, SOL y SUI frente a sus medias de 30 y 200 días, la señal de la cartera agresiva (BTC ±2 % sobre su media de 30 días), la regla del bloque cripto del sistema (BTC/ETH solo por encima de su media de 200 días, margen ±5 %: en BTC desde 2018, ×9,4 frente a ×7,8 de mantener, caída máxima 58 % frente a 77 %), la amplitud del mercado y las 8 candidatas de la rotación. Escribe `resumen.json`, `activos.json` y `candidatas.json`; una tarea programada los sube cada mañana a la página del informe.
+
 **El modelo (Orb)** sigue analizando y aprendiendo de cada moneda, y la cartera solo le haría caso si diera una señal con EV por encima de +1% tras corregir con resultados reales; en las pruebas sus mejores apuestas eran monedas cayendo en picado, que perdían. Las compras de «exploración» con el modelo están desactivadas por eso (`SPOT_EXPLORE=0`).
 
 **Por qué es honesto:**
